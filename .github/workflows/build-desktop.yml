@@ -1,0 +1,75 @@
+name: Build Flutter desktop
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Desktop target to build
+        required: true
+        type: choice
+        options: [linux, windows, macos]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ${{ inputs.target == 'linux' && 'ubuntu-24.04' || inputs.target == 'windows' && 'windows-latest' || 'macos-15' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate desktop platform files
+        working-directory: flutter_app
+        run: flutter create --platforms=${{ inputs.target }} --no-pub .
+      - name: Install Linux build dependencies
+        if: inputs.target == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+      - name: Build Rust library
+        run: cargo build --release -p cdh-core-ffi
+      - name: Build Linux app
+        if: inputs.target == 'linux'
+        working-directory: flutter_app
+        run: |
+          flutter pub get
+          flutter build linux --release
+          cp ../target/release/libcdh_core_ffi.so build/linux/x64/release/bundle/
+      - name: Build Windows app
+        if: inputs.target == 'windows'
+        working-directory: flutter_app
+        shell: pwsh
+        run: |
+          flutter pub get
+          flutter build windows --release
+          Copy-Item ../target/release/cdh_core_ffi.dll build/windows/x64/runner/Release/
+      - name: Build macOS app
+        if: inputs.target == 'macos'
+        working-directory: flutter_app
+        run: |
+          flutter pub get
+          flutter build macos --release
+          cp ../target/release/libcdh_core_ffi.dylib build/macos/Build/Products/Release/cdh_flutter_app.app/Contents/MacOS/
+      - name: Upload Linux app
+        if: inputs.target == 'linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-linux
+          path: flutter_app/build/linux/x64/release/bundle/
+          if-no-files-found: error
+      - name: Upload Windows app
+        if: inputs.target == 'windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-windows
+          path: flutter_app/build/windows/x64/runner/Release/
+          if-no-files-found: error
+      - name: Upload macOS app
+        if: inputs.target == 'macos'
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-macos
+          path: flutter_app/build/macos/Build/Products/Release/cdh_flutter_app.app/
+          if-no-files-found: error

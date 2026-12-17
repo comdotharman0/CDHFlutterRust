@@ -7,6 +7,9 @@
 .buildlog/
 .history
 
+# Rust build artifacts
+/target/
+
 # Flutter repo-specific
 /bin/cache/
 /bin/internal/bootstrap.bat

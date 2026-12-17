@@ -1,0 +1,11 @@
+[package]
+name = "cdh-core-ffi"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "cdh_core_ffi"
+crate-type = ["cdylib", "staticlib"]
+
+[dependencies]
+cdh-core = { path = "../core-rust" }

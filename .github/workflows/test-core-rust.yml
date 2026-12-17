@@ -1,0 +1,24 @@
+name: Test Rust core
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ["Cargo.toml", "core-rust/**", "rust-ffi/**", ".github/workflows/test-core-rust.yml"]
+  pull_request:
+    paths: ["Cargo.toml", "core-rust/**", "rust-ffi/**", ".github/workflows/test-core-rust.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: cargo fmt --all -- --check
+        name: Check formatting
+      - run: cargo test --workspace
+        name: Test workspace
