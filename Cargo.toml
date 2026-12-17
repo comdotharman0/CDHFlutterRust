@@ -1,0 +1,3 @@
+[workspace]
+members = ["core-rust", "rust-ffi"]
+resolver = "2"
